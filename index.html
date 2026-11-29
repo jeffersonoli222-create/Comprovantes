@@ -954,6 +954,7 @@ table.list td.dv-acao { text-align: right; width: 1%; white-space: nowrap; }
         <input type="file" id="lote-file" multiple hidden>
       </div>
       <div id="ex-banner"></div>
+      <div id="aviso-compartilhar"></div>
       <div id="wa-entrada"></div>
 
       <div class="filters card" id="filters">
@@ -3439,6 +3440,12 @@ input[type="email"], input[type="password"], input[type="url"] {
 .aj-status { font-size: 13px; color: var(--muted); }
 .aj-status.ok { color: var(--ok); }
 .aj-status.err { color: var(--danger); }
+.aj-diag { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); font-size: 13px; }
+.aj-diag.ok { border-color: var(--accent-line); background: var(--accent-soft); }
+.aj-diag.warn { border-color: var(--warn-line); background: var(--warn-soft); }
+.aj-diag ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.aj-diag b { color: var(--ink); }
+#aviso-compartilhar:empty { display: none; }
 .aj-link { font-family: var(--f-mono); font-size: 11.5px; word-break: break-all; background: var(--surface-2); border-radius: 8px; padding: 8px 10px; max-height: 76px; overflow: auto; user-select: all; }
 .side-ajustes { justify-content: flex-start; width: 100%; margin-bottom: 8px; }
 .top-acoes { display: flex; align-items: center; gap: 4px; }
@@ -3601,7 +3608,7 @@ function entrou(sessao) {
   window.__urlAsset = adapt.urlAsset;
   window.__blobAsset = adapt.blobAsset;
   shell.hidden = true;
-  if (!iniciado) { iniciado = true; window.__app.iniciar(); iniciarEntrada(); }
+  if (!iniciado) { iniciado = true; window.__app.iniciar(); iniciarEntrada(); avisoCompartilhar(); }
   receberCompartilhado();
 }
 
@@ -3921,6 +3928,60 @@ function criarAdaptadores(sb, uid) {
   return { db, assets, downloads, sample, urlAsset, blobAsset, exportar, importar };
 }
 
+// ---------- Compartilhar pelo Android: só aparece quando o app é instalado pelo Chrome (ou Samsung Internet) ----------
+function navegadorAtual() {
+  const ua = navigator.userAgent || "";
+  if (navigator.brave) return "Brave";
+  if (/SamsungBrowser/i.test(ua)) return "Samsung Internet";
+  if (/Firefox|FxiOS/i.test(ua)) return "Firefox";
+  if (/EdgA|Edg\//i.test(ua)) return "Edge";
+  if (/OPR\/|OPT\/|Opera/i.test(ua)) return "Opera";
+  if (/YaBrowser/i.test(ua)) return "Yandex";
+  if (/DuckDuckGo/i.test(ua)) return "DuckDuckGo";
+  if (/MiuiBrowser|XiaoMi/i.test(ua)) return "navegador da Xiaomi";
+  if (/; wv\)/.test(ua)) return "navegador interno de outro app";
+  if (/CriOS|Chrome\//i.test(ua)) return "Chrome";
+  if (/Safari/i.test(ua)) return "Safari";
+  return "outro navegador";
+}
+function estadoCompartilhar() {
+  const ua = navigator.userAgent || "";
+  const android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const nav = navegadorAtual();
+  const instalado = matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: minimal-ui)").matches || navigator.standalone === true;
+  const compativel = android && (nav === "Chrome" || nav === "Samsung Internet");
+  return { android, ios, nav, instalado, compativel };
+}
+function htmlDiagnostico(e) {
+  if (e.ios) return `<div class="aj-diag"><p>O iPhone não deixa apps instalados pelo navegador aparecerem em <b>Compartilhar</b>. Use <b>Enviar vários</b> e escolha as fotos ou PDFs.</p></div>`;
+  if (!e.android) return `<div class="aj-diag"><p>O envio direto do WhatsApp (<b>Compartilhar → Comprovantes</b>) funciona no celular Android. Neste aparelho, use <b>Enviar vários</b> ou arraste os arquivos para a tela.</p></div>`;
+  if (!e.compativel) return `<div class="aj-diag warn"><p><b>Este app está aberto pelo ${esc(e.nav)}.</b> O Android só mostra <b>Comprovantes</b> na lista de Compartilhar quando o app é instalado pelo <b>Google Chrome</b>.</p>
+    <ol><li>Toque em <b>Copiar link para o Chrome</b> (abaixo).</li><li>Abra o <b>Google Chrome</b>, cole o link na barra de endereço e entre com seu e-mail e senha.</li><li>No Chrome, toque em <b>⋮ → Instalar app</b>. Se aparecer <b>Adicionar à tela inicial</b>, escolha <b>Instalar</b>, não "Criar atalho".</li><li>Apague o ícone antigo do Comprovantes, que foi criado pelo ${esc(e.nav)}.</li></ol>
+    <div class="aj-row"><button class="btn primary sm" type="button" id="aj-chrome">Copiar link para o Chrome</button><span class="aj-status" id="aj-chrome-st"></span></div></div>`;
+  if (!e.instalado) return `<div class="aj-diag"><p>Você está no ${esc(e.nav)}, mas o app ainda não foi instalado. Toque em <b>⋮ → Instalar app</b>${eventoInstalar ? " ou no botão abaixo" : ""}. Depois disso, <b>Comprovantes</b> aparece em Compartilhar.</p>${eventoInstalar ? `<div class="aj-row"><button class="btn primary sm" type="button" id="aj-instalar2">Instalar app</button></div>` : ""}</div>`;
+  return `<div class="aj-diag ok"><p><b>Pronto para receber do WhatsApp.</b> App instalado pelo ${esc(e.nav)}.</p>
+    <ol><li>No WhatsApp, toque e segure o comprovante (ou selecione vários).</li><li>Toque em <b>⋮ → Compartilhar</b>. A setinha <b>Encaminhar</b> só mostra conversas do WhatsApp.</li><li>Na lista, deslize para cima e escolha <b>Comprovantes</b>.</li></ol>
+    <p>Se não aparecer, confira em <b>Configurações → Apps</b> se existe um app chamado <b>Comprovantes</b>. Se não existir, o Chrome criou só um atalho: apague o ícone e instale de novo pelo menu ⋮ → Instalar app.</p></div>`;
+}
+const linkComConfig = (incluirChave) => {
+  const cfg = lerJSON(CFG_KEY) || {}, dados = { url: cfg.url, key: cfg.key }, ia = lerJSON(IA_KEY);
+  if (incluirChave && ia && ia.chave) dados.ia = ia;
+  return location.origin + location.pathname + "#config=" + b64url(JSON.stringify(dados));
+};
+function avisoCompartilhar() {
+  const el = document.getElementById("aviso-compartilhar"), e = estadoCompartilhar();
+  if (!el) return;
+  let fechado = false; try { fechado = localStorage.getItem("gc-aviso-compartilhar") === "1"; } catch (x) {}
+  if (!e.android || e.compativel || fechado) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="banner warn"><p><b>Para mandar comprovantes direto do WhatsApp,</b> instale o app pelo Google Chrome. Pelo ${esc(e.nav)}, o Comprovantes não aparece na lista de Compartilhar do Android.</p>
+    <button class="btn sm primary" type="button" id="aviso-compartilhar-ver">Ver como fazer</button><button class="icon-btn" type="button" id="aviso-compartilhar-x" aria-label="Fechar aviso"><svg class="ic"><use href="#i-x"/></svg></button></div>`;
+  el.querySelector("#aviso-compartilhar-ver").addEventListener("click", () => {
+    abrirAjustes();
+    setTimeout(() => { const d = document.querySelector(".aj-diag"); if (d) d.scrollIntoView({ block: "center" }); }, 60);
+  });
+  el.querySelector("#aviso-compartilhar-x").addEventListener("click", () => { try { localStorage.setItem("gc-aviso-compartilhar", "1"); } catch (x) {} el.innerHTML = ""; });
+}
+
 // ---------- Ajustes ----------
 function abrirAjustes() {
   if (!window.__app || !usuario) return;
@@ -3946,6 +4007,10 @@ function abrirAjustes() {
       <div class="aj-link" id="aj-link-txt" hidden></div>
       <p>${instalado ? "O app já está instalado neste aparelho." : "Para instalar como app: no Android (Chrome), toque no menu ⋮ e em <b>Instalar app</b>. No iPhone (Safari), toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>."}</p>
       ${!instalado && eventoInstalar ? `<div class="aj-row"><button class="btn primary sm" type="button" id="aj-instalar">Instalar app neste aparelho</button></div>` : ""}
+    </section>
+    <section class="aj-sec">
+      <h3>Compartilhar do WhatsApp para o app</h3>
+      ${htmlDiagnostico(estadoCompartilhar())}
     </section>
     <section class="aj-sec">
       <h3>WhatsApp</h3>
@@ -4010,6 +4075,13 @@ function abrirAjustes() {
     } catch (e) { waSt.className = "aj-status err"; waSt.textContent = "Não foi possível salvar. Confira a internet e tente de novo."; }
   });
   q("#aj-wa-copiar").addEventListener("click", async () => { q("#aj-wa-cp").textContent = (await copiar(q("#aj-wa-url").textContent)) ? "Copiado." : "Selecione e copie o endereço acima."; });
+  const bc = q("#aj-chrome");
+  if (bc) bc.addEventListener("click", async () => {
+    const link = linkComConfig(true);
+    q("#aj-chrome-st").textContent = (await copiar(link)) ? "Link copiado. Cole no Google Chrome." : "Não consegui copiar; use o botão Copiar link de configuração acima.";
+  });
+  const bi2 = q("#aj-instalar2");
+  if (bi2) bi2.addEventListener("click", async () => { try { eventoInstalar.prompt(); await eventoInstalar.userChoice; } catch (e) {} eventoInstalar = null; bi2.hidden = true; });
   const bi = q("#aj-instalar");
   if (bi) bi.addEventListener("click", async () => { try { eventoInstalar.prompt(); await eventoInstalar.userChoice; } catch (e) {} eventoInstalar = null; bi.hidden = true; });
   const st = q("#aj-bk-st");
