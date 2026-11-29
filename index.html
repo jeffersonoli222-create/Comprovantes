@@ -763,6 +763,41 @@ table.list tbody tr:hover { background: var(--hover); }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .toast.err { background: var(--danger); color: var(--danger-ink); }
 
+/* ---------- Divisão (Mix Mateus) ---------- */
+.dv-bar { display: flex; gap: 12px 16px; align-items: end; flex-wrap: wrap; padding: 14px 16px; }
+.dv-bar .field { flex: 0 1 240px; }
+.dv-bar .dv-total { margin-left: auto; text-align: right; }
+.dv-bar .dv-total small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.dv-bar .dv-total b { font-family: var(--f-display); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dv-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 12px; }
+.dv-card { all: unset; box-sizing: border-box; cursor: pointer; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.dv-card:hover { border-color: var(--accent-line); background: var(--hover); }
+.dv-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dv-card .dv-nome { font-weight: 600; overflow-wrap: anywhere; line-height: 1.3; }
+.dv-card .dv-valor { font-family: var(--f-display); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.dv-card .dv-n { font-size: 12.5px; color: var(--muted); }
+.dv-card.vazio { cursor: default; }
+.dv-card.vazio .dv-valor { color: var(--faint); }
+.dv-card.alerta { border-color: var(--warn-line); background: var(--warn-soft); }
+.dv-share { display: block; height: 4px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.dv-share span { display: block; height: 100%; background: var(--bar); border-radius: 99px; }
+.dv-secoes { display: flex; flex-direction: column; gap: 12px; }
+.dv-sec { overflow: hidden; scroll-margin-top: 80px; }
+.dv-sec-h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.dv-sec-h small { color: var(--muted); font-size: 13px; }
+.dv-sec-h small b { color: var(--ink); font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+table.list td.dv-v { text-align: right; white-space: nowrap; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+table.list td.dv-d { white-space: nowrap; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+table.list th.dv-v { text-align: right; }
+.dv-op { display: flex; gap: 10px; align-items: center; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+.dv-op:hover { background: var(--hover); }
+.dv-op input { width: 16px; height: 16px; accent-color: var(--accent); flex: none; margin: 0; }
+.dv-op span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dv-op small { color: var(--muted); font-size: 12px; white-space: nowrap; }
+table.list td.dv-acao { text-align: right; width: 1%; white-space: nowrap; }
+@media (max-width: 760px) { .dv-sec .dv-acao { display: none; } .dv-bar .dv-total { margin-left: 0; text-align: left; } }
+.dv-lista { max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; }
+
 /* ---------- Responsivo ---------- */
 @media (max-width: 1500px) and (min-width: 761px) {
   .act span { display: none; }
@@ -781,11 +816,11 @@ table.list tbody tr:hover { background: var(--hover); }
     padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
   .tabbar {
-    display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
     background: var(--surface); border-top: 1px solid var(--line);
     padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
   }
-  .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px 9px; text-decoration: none; color: var(--muted); font-size: 11px; font-weight: 500; }
+  .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 9px; text-decoration: none; color: var(--muted); font-size: 10.5px; font-weight: 500; min-width: 0; overflow: hidden; white-space: nowrap; }
   .tabbar a[aria-current="page"] { color: var(--accent); }
   .tabbar .ic { width: 21px; height: 21px; }
   .main { padding-block: 18px calc(88px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -867,6 +902,7 @@ table.list tbody tr:hover { background: var(--hover); }
   <symbol id="i-relink" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
   <symbol id="i-factory" viewBox="0 0 24 24"><path d="M3 21V10l6 4v-4l6 4V5h4v16"/><path d="M2 21h20M7 17h2M12 17h2M17 17h1"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.4A9 9 0 0 1 20.6 9H15z"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.6 7.1L4 20l1.4-4.2A8 8 0 1 1 20 11.5z"/><path d="M9 11.5h6M12 8.5v6"/></symbol>
   <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></symbol>
 </svg>
@@ -880,6 +916,7 @@ table.list tbody tr:hover { background: var(--hover); }
     <nav class="nav" id="nav">
       <a href="#comprovantes" data-v="comprovantes"><svg class="ic"><use href="#i-receipt"/></svg>Comprovantes<span class="n" data-n="comprovantes"></span></a>
       <a href="#indicadores" data-v="indicadores"><svg class="ic"><use href="#i-chart"/></svg>Indicadores</a>
+      <a href="#divisao" data-v="divisao"><svg class="ic"><use href="#i-pie"/></svg><span class="dv-nav-nome">Mix Mateus</span><span class="n" data-n="divisao"></span></a>
       <a href="#empresas" data-v="empresas"><svg class="ic"><use href="#i-factory"/></svg>Empresas<span class="n" data-n="empresas"></span></a>
       <a href="#razoes" data-v="razoes"><svg class="ic"><use href="#i-store"/></svg>Razões (MEI)<span class="n" data-n="razoes"></span></a>
       <a href="#bancos" data-v="bancos"><svg class="ic"><use href="#i-bank"/></svg>Bancos<span class="n" data-n="bancos"></span></a>
@@ -991,6 +1028,24 @@ table.list tbody tr:hover { background: var(--hover); }
       </div>
     </section>
 
+    <!-- DIVISÃO: Mix Mateus por razão -->
+    <section class="view" data-view="divisao" aria-labelledby="h-div" hidden>
+      <div class="view-head">
+        <div>
+          <h1 id="h-div">Mix Mateus</h1>
+          <p class="sub" id="dv-sub">Boletos do Mix Mateus separados por razão.</p>
+        </div>
+        <button class="btn" type="button" data-dv-config><svg class="ic"><use href="#i-edit"/></svg>Configurar</button>
+      </div>
+      <div id="dv-aviso"></div>
+      <div class="card dv-bar">
+        <div class="field"><label for="dv-mes">Mês do vencimento</label><select id="dv-mes"><option value="">Todos os meses</option></select></div>
+        <div class="dv-total"><small id="dv-total-l">Total</small><b id="dv-total">—</b></div>
+      </div>
+      <div class="dv-cards" id="dv-cards"></div>
+      <div class="dv-secoes" id="dv-secoes"></div>
+    </section>
+
     <!-- INDICADORES -->
     <section class="view" data-view="indicadores" aria-labelledby="h-ind" hidden>
       <div class="view-head">
@@ -1080,6 +1135,7 @@ table.list tbody tr:hover { background: var(--hover); }
   <nav class="tabbar" aria-label="Menu">
     <a href="#comprovantes" data-v="comprovantes"><svg class="ic"><use href="#i-receipt"/></svg>Registros</a>
     <a href="#indicadores" data-v="indicadores"><svg class="ic"><use href="#i-chart"/></svg>Painel</a>
+    <a href="#divisao" data-v="divisao"><svg class="ic"><use href="#i-pie"/></svg>Mix</a>
     <a href="#empresas" data-v="empresas"><svg class="ic"><use href="#i-factory"/></svg>Empresas</a>
     <a href="#razoes" data-v="razoes"><svg class="ic"><use href="#i-store"/></svg>Razões</a>
     <a href="#bancos" data-v="bancos"><svg class="ic"><use href="#i-bank"/></svg>Bancos</a>
@@ -1224,7 +1280,7 @@ function toast(msg, kind = "") {
 }
 
 /* ================= Estado ================= */
-const VIEWS = ["comprovantes", "indicadores", "empresas", "razoes", "bancos", "arquivos"];
+const VIEWS = ["comprovantes", "indicadores", "divisao", "empresas", "razoes", "bancos", "arquivos"];
 const S = {
   comps: [], empresas: [], razoes: [], bancos: [], soltos: [], config: { ultimo: 0 },
   got: {}, confirmed: {}, slow: false, dbErr: null,
@@ -1337,6 +1393,7 @@ function renderAll() {
 function renderView() {
   if (S.view === "comprovantes") renderComprovantes();
   else if (S.view === "indicadores") renderIndicadores();
+  else if (S.view === "divisao") renderDivisao();
   else if (S.view === "empresas") renderEntidade("empresa");
   else if (S.view === "razoes") renderEntidade("razao");
   else if (S.view === "bancos") renderEntidade("banco");
@@ -1348,6 +1405,8 @@ function renderNav() {
   set("razoes", S.got.razoes ? num(S.razoes.length) : "");
   set("bancos", S.got.bancos ? num(S.bancos.length) : "");
   set("empresas", S.got.empresas ? num(S.empresas.length) : "");
+  set("divisao", S.got.comprovantes && S.got.empresas ? num(divComps().length) : "");
+  const dvNome = divConfig().nome; $$(".dv-nav-nome").forEach(e => { e.textContent = dvNome; });
   set("arquivos", S.soltos.length ? num(S.soltos.length) : "");
   const dot = $("#sync-dot"), txt = $("#sync-txt"), txtM = $("#sync-txt-m");
   let cls = "", t = "Conectando…";
@@ -1778,7 +1837,7 @@ function acharEntidade(tipo, info) {
   const so = x => String(x || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();
   if (E.extra.campo === "cnpj" && info.cnpj) { const c = so(info.cnpj); const m = c.length === 14 && lista.find(x => x.cnpj && so(x.cnpj) === c); if (m) return m.id; }
   if (E.extra.campo === "codigo" && info.codigo) { const c = String(info.codigo).replace(/\D/g, "").padStart(3, "0"); const m = lista.find(x => x.codigo === c); if (m) return m.id; }
-  const limpa = n => norm(n).replace(/\b(ltda|s\.?\s?a\.?|s\/a|me|mei|eireli|epp)\b/g, "").replace(/[^a-z0-9]/g, "");
+  const limpa = n => norm(n).replace(/^[\d.\-\/\s]+/, "").replace(/\b(ltda|s\.?\s?a\.?|s\/a|me|mei|eireli|epp)\b/g, "").replace(/[^a-z0-9]/g, "");
   if (info.nome) { const n = limpa(info.nome); if (n) { const m = lista.find(x => limpa(x.nome) === n || (x.apelido && limpa(x.apelido) === n)); if (m) return m.id; } }
   return null;
 }
@@ -3165,6 +3224,146 @@ $("[data-view='indicadores']").addEventListener("click", e => {
   }
 });
 
+/* ================= Divisão: boletos do Mix Mateus por razão ================= */
+// Até a pessoa salvar uma configuração, valem estes padrões: beneficiários com "Mateus" no nome
+// e as razões abaixo (procuradas pelo nome, ignorando maiúsculas, acentos e o número do MEI).
+const DIV_PADRAO = {
+  nome: "Mix Mateus",
+  razoes: ["Janilde Oliveira Soares", "Paulo Henrique Pinheiro Lima", "Pedro Henrique Pinheiro Lima", "Marcione Pinheiro Lima", "Marcia Pinheiro Lima"],
+  beneficiario: /mateus/
+};
+const DV = { mes: "", lista: [] };
+const dvJuntar = a => a.length > 1 ? a.slice(0, -1).join(", ") + " e " + a[a.length - 1] : (a[0] || "");
+const nomeLimpo = n => norm(n).replace(/^[\d.\-\/\s]+/, "").replace(/\b(ltda|s\.?\s?a\.?|s\/a|me|mei|eireli|epp)\b/g, "").replace(/[^a-z0-9]/g, "");
+function divConfig() {
+  const c = S.div || {};
+  const salvo = Array.isArray(c.empresaIds) && Array.isArray(c.razaoIds);
+  const empresaIds = salvo ? c.empresaIds.filter(id => S.empresaMap.has(id))
+    : S.empresas.filter(e => DIV_PADRAO.beneficiario.test(norm(`${e.nome} ${e.apelido || ""}`))).map(e => e.id);
+  const acharRazao = n => S.razoes.find(r => nomeLimpo(r.nome) === nomeLimpo(n));
+  const razaoIds = salvo ? c.razaoIds.filter(id => S.razaoMap.has(id)) : DIV_PADRAO.razoes.map(acharRazao).filter(Boolean).map(r => r.id);
+  const faltam = salvo ? [] : DIV_PADRAO.razoes.filter(n => !acharRazao(n));
+  return { nome: String(c.nome || DIV_PADRAO.nome).slice(0, 40), empresaIds, razaoIds, faltam, salvo };
+}
+function divComps(cfg = divConfig()) { const set = new Set(cfg.empresaIds); return S.comps.filter(c => set.has(c.empresaId)); }
+const dvMes = c => (vencDe(c) || c.data || "").slice(0, 7);
+const dvSoma = arr => arr.reduce((t, c) => t + (temValor(c.valorCentavos) ? c.valorCentavos : 0), 0);
+
+function renderDivisao() {
+  const cfg = divConfig();
+  $("#h-div").textContent = cfg.nome;
+  const cards = $("#dv-cards"), secoes = $("#dv-secoes"), aviso = $("#dv-aviso");
+  if (!S.got.comprovantes || !S.got.empresas || !S.got.razoes) {
+    cards.innerHTML = `<div class="card empty"><p>${S.conn === "off" ? "Sem acesso ao armazenamento." : "Carregando…"}</p></div>`;
+    secoes.innerHTML = ""; aviso.innerHTML = ""; return;
+  }
+  const todos = divComps(cfg);
+  const meses = [...new Set(todos.map(dvMes).filter(m => m.length === 7))].sort().reverse();
+  if (DV.mes && !meses.includes(DV.mes)) DV.mes = "";
+  const sel = $("#dv-mes");
+  sel.innerHTML = `<option value="">Todos os meses</option>` + meses.map(m => `<option value="${m}">${fmtMes(m)} (${num(todos.filter(c => dvMes(c) === m).length)})</option>`).join("");
+  sel.value = DV.mes;
+  const lista = todos.filter(c => !DV.mes || dvMes(c) === DV.mes);
+  const total = dvSoma(lista);
+
+  // avisos de configuração
+  const w = S.canWrite !== false;
+  let av = "";
+  if (!cfg.empresaIds.length) av += `<div class="banner warn"><p><b>Nenhum beneficiário do ${esc(cfg.nome)} encontrado.</b> Em <b>Configurar</b>, marque quais beneficiários são do ${esc(cfg.nome)}.</p>${w ? `<button class="btn sm" type="button" data-dv-config>Configurar</button>` : ""}</div>`;
+  if (cfg.faltam.length) av += `<div class="banner info"><p>Ainda não ${cfg.faltam.length === 1 ? "há a razão" : "há as razões"} <b>${esc(dvJuntar(cfg.faltam))}</b> no cadastro.</p>${w ? `<button class="btn sm primary" type="button" data-dv-criar>Cadastrar ${cfg.faltam.length === 1 ? "a razão" : "as " + num(cfg.faltam.length) + " razões"}</button>` : ""}</div>`;
+  aviso.innerHTML = av;
+
+  // grupos: uma por razão da divisão, mais "outras razões" e "sem razão" quando houver
+  const grupos = cfg.razaoIds.map(id => ({ id, nome: razaoNome(id), itens: [] })).sort((a, b) => coll.compare(a.nome, b.nome));
+  const porId = new Map(grupos.map(g => [g.id, g]));
+  const outras = { id: "outras", nome: "Outras razões", itens: [], alerta: true, dica: "Boletos do Mix com uma razão fora da divisão" };
+  const sem = { id: "sem", nome: "Sem razão", itens: [], alerta: true, dica: "Boletos do Mix sem razão escolhida" };
+  for (const c of lista) (porId.get(c.razaoId) || (c.razaoId && S.razaoMap.has(c.razaoId) ? outras : sem)).itens.push(c);
+  const todosG = [...grupos, ...(outras.itens.length ? [outras] : []), ...(sem.itens.length ? [sem] : [])];
+  todosG.forEach(g => { g.itens = ordenar(g.itens, "venc-desc"); g.soma = dvSoma(g.itens); });
+
+  const quando = DV.mes ? ` com vencimento em ${fmtMes(DV.mes)}` : "";
+  $("#dv-sub").textContent = `${plural(lista.length, "boleto", "boletos")} do ${cfg.nome}${quando}, separados por razão.`;
+  $("#dv-total-l").textContent = DV.mes ? `Total de ${fmtMes(DV.mes)}` : "Total";
+  $("#dv-total").textContent = fmtBRL(total);
+
+  cards.innerHTML = todosG.map(g => {
+    const pct = total > 0 ? Math.round(g.soma / total * 1000) / 10 : 0;
+    const vazio = !g.itens.length;
+    return `<button class="dv-card${vazio ? " vazio" : ""}${g.alerta ? " alerta" : ""}" type="button" ${vazio ? "disabled" : `data-dv-ir="${esc(g.id)}"`} title="${esc(g.dica || "Ver os boletos desta razão")}">
+      <span class="dv-nome">${esc(g.nome || "Razão sem nome")}</span>
+      <span class="dv-valor">${fmtBRL(g.soma)}</span>
+      <span class="dv-share" aria-hidden="true"><span style="width:${pct}%"></span></span>
+      <span class="dv-n">${plural(g.itens.length, "boleto", "boletos")}${total > 0 && !vazio ? ` · ${String(pct).replace(".", ",")}%` : ""}</span>
+    </button>`;
+  }).join("") || `<div class="card empty"><p>Nenhuma razão na divisão. Use <b>Configurar</b> para escolher as razões.</p></div>`;
+
+  DV.lista = [];
+  const comItens = todosG.filter(g => g.itens.length);
+  secoes.innerHTML = comItens.length ? comItens.map(g => {
+    g.itens.forEach(c => DV.lista.push(c.id));
+    return `<section class="card dv-sec" id="dv-g-${esc(g.id)}">
+      <div class="dv-sec-h"><h3>${esc(g.nome || "Razão sem nome")}</h3><small>${plural(g.itens.length, "boleto", "boletos")} · <b>${fmtBRL(g.soma)}</b></small></div>
+      <div class="table-wrap"><table class="list"><thead><tr><th>Vencimento</th><th>Comprovante</th><th class="hide-s">Banco</th><th class="dv-v">Valor</th><th class="dv-acao" aria-label="Ações"></th></tr></thead><tbody>
+      ${g.itens.map(c => `<tr data-id="${esc(c.id)}">
+        <td class="dv-d">${vencDe(c) ? fmtData(vencDe(c)) : `<span class="muted">—</span>`}</td>
+        <td><button class="link" type="button" data-dv-ver>${esc(c.arquivo)}</button><div class="ent-extra">${esc(c.codigo || "")}${g.id === "outras" ? ` · ${esc(razaoNome(c.razaoId))}` : ""}</div></td>
+        <td class="hide-s">${esc(bancoNome(c.bancoId) || "—")}</td>
+        <td class="dv-v">${temValor(c.valorCentavos) ? fmtBRL(c.valorCentavos) : `<span class="muted">—</span>`}</td>
+        <td class="dv-acao"><button class="act" type="button" data-dv-ver title="Visualizar comprovante" aria-label="Visualizar">${ICON("eye")}<span>Ver</span></button></td>
+      </tr>`).join("")}
+      </tbody></table></div></section>`;
+  }).join("") : `<div class="card empty">${ICON("receipt")}<p>${todos.length ? `Nenhum boleto do ${esc(cfg.nome)}${esc(quando)}.` : `Nenhum boleto do ${esc(cfg.nome)} cadastrado ainda. Eles aparecem aqui assim que forem salvos com um beneficiário do ${esc(cfg.nome)}.`}</p></div>`;
+}
+
+async function criarRazoesDivisao() {
+  if (!podeEscrever()) return;
+  const faltam = divConfig().faltam;
+  let ok = 0;
+  for (const n of faltam) { try { await salvarEntidade("razao", { nome: n, extra: "" }); ok++; } catch (e) {} }
+  toast(ok ? (ok === 1 ? "Razão cadastrada." : `${num(ok)} razões cadastradas.`) : "Não foi possível cadastrar as razões.", ok ? "" : "err");
+  renderAll();
+}
+
+function abrirConfigDivisao() {
+  if (!podeEscrever()) return;
+  const cfg = divConfig();
+  const mE = new Set(cfg.empresaIds), mR = new Set(cfg.razaoIds);
+  const op = (t, x, on, rot, n) => `<label class="dv-op"><input type="checkbox" data-t="${t}" value="${esc(x.id)}"${on ? " checked" : ""}><span>${esc(rot)}</span><small>${plural(n, "boleto", "boletos")}</small></label>`;
+  const body = `<div class="form">
+    <div class="field"><label for="dv-nome">Nome da divisão</label><input type="text" id="dv-nome" maxlength="40" value="${esc(cfg.nome)}" autocomplete="off"></div>
+    <div class="field"><span class="lbl">Beneficiários <em>· os boletos destes beneficiários entram na divisão</em></span>
+      <div class="dv-lista">${empresasOrd().map(e => op("e", e, mE.has(e.id), rotuloEmpresa(e), S.nEmpresa.get(e.id) || 0)).join("") || `<p class="muted">Nenhum beneficiário cadastrado.</p>`}</div></div>
+    <div class="field"><span class="lbl">Razões <em>· uma separação para cada razão marcada</em></span>
+      <div class="dv-lista">${razoesOrd().map(r => op("r", r, mR.has(r.id), r.nome, S.nRazao.get(r.id) || 0)).join("") || `<p class="muted">Nenhuma razão cadastrada.</p>`}</div></div>
+    <p class="form-err" id="dv-err"></p>
+  </div>`;
+  const m = modal({ title: "Configurar divisão", body, footer: `<button class="btn" type="button" data-close>Cancelar</button><button class="btn primary" type="button" id="dv-salvar">Salvar</button>` });
+  const q = s => m.el.querySelector(s);
+  q("#dv-salvar").addEventListener("click", async () => {
+    const nome = q("#dv-nome").value.trim().replace(/\s+/g, " ") || DIV_PADRAO.nome;
+    const marcados = t => Array.from(m.el.querySelectorAll(`input[data-t="${t}"]:checked`), i => i.value);
+    const dados = { nome, empresaIds: marcados("e"), razaoIds: marcados("r"), atualizadoEm: nowIso() };
+    if (!dados.empresaIds.length) { q("#dv-err").textContent = "Marque pelo menos um beneficiário."; return; }
+    if (!dados.razaoIds.length) { q("#dv-err").textContent = "Marque pelo menos uma razão."; return; }
+    m.busy(true);
+    try {
+      await tentar(() => db.doc("config/divisao").set(dados));
+      S.div = dados; m.close(); renderAll(); toast("Divisão salva.");
+    } catch (e) { m.busy(false); q("#dv-err").textContent = "Não foi possível salvar: " + msgErro(e); }
+  });
+}
+
+$("#dv-mes").addEventListener("change", e => { DV.mes = e.target.value; renderDivisao(); });
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-dv-config]")) { abrirConfigDivisao(); return; }
+  if (e.target.closest("[data-dv-criar]")) { criarRazoesDivisao(); return; }
+  const ir = e.target.closest("[data-dv-ir]");
+  if (ir) { const sec = document.getElementById("dv-g-" + ir.dataset.dvIr); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  const ver = e.target.closest("[data-dv-ver]");
+  if (ver) { const id = ver.closest("tr")?.dataset.id; if (id && S.comps.some(c => c.id === id)) abrirVisualizador(id, DV.lista); }
+});
+
 /* ================= Conexão com o armazenamento ================= */
 function conectar() {
   const c = window.claude;
@@ -3188,6 +3387,7 @@ function conectar() {
       }, err => { clearTimeout(timer); S.dbErr = (err && err.code) || "unavailable"; S.conn = "off"; renderAll(); });
     });
     d.doc("config/contador").onSnapshot(s => { if (s.exists) S.config = s.data() || { ultimo: 0 }; }, () => {});
+    d.doc("config/divisao").onSnapshot(s => { S.div = s.exists ? (s.data() || null) : null; S.got.divisao = true; renderAll(); }, () => {});
   }).catch(() => { S.conn = "off"; S.canWrite = false; renderAll(); });
 }
 
