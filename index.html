@@ -445,6 +445,7 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
 .fhint { color: var(--warn); font-size: 12.5px; }
 .form { display: flex; flex-direction: column; gap: 16px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
 .with-btn { display: flex; gap: 6px; }
 .with-btn input { flex: 1; }
 .form-err { background: var(--danger-soft); color: var(--danger); border-radius: 8px; padding: 10px 12px; font-weight: 500; }
@@ -550,7 +551,7 @@ input.auto-filled, select.auto-filled { background-color: var(--accent-soft); bo
 .lt-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .lt-top { display: flex; gap: 8px; align-items: center; }
 .lt-top .lt-titulo { flex: 1; min-width: 0; font-weight: 600; }
-.lt-campos { display: grid; grid-template-columns: 150px 140px repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lt-campos { display: grid; grid-template-columns: 150px 150px 130px repeat(3, minmax(0, 1fr)); gap: 8px; }
 .lt-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .lt-f > span:first-child { font-size: 11.5px; font-weight: 600; color: var(--muted); }
 .lt-f .money-wrap { display: block; }
@@ -567,7 +568,8 @@ input.auto-filled, select.auto-filled { background-color: var(--accent-soft); bo
 .lt-item[data-estado="erro"] .lt-msg, .lt-item[data-estado="duplicado"] .lt-msg { color: var(--danger); }
 .lt-vazio { padding: 32px 16px; text-align: center; color: var(--muted); border: 1.5px dashed var(--line-strong); border-radius: 12px; }
 .head-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
-@media (max-width: 1100px) { .lt-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lt-campos .lt-f:nth-child(3) { grid-column: 1 / -1; } }
+@media (max-width: 1100px) { .lt-campos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .lt-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .lt-item { grid-template-columns: 52px minmax(0, 1fr); padding: 10px; }
   .lt-thumb { width: 52px; height: 68px; }
@@ -927,8 +929,8 @@ table.list tbody tr:hover { background: var(--hover); }
           <button class="btn f-toggle" id="f-toggle" type="button" aria-expanded="false" aria-controls="f-more"><svg class="ic"><use href="#i-filter"/></svg>Filtros<span class="badge" id="f-count"></span></button>
           <label class="sort"><span>Ordenar</span>
             <select id="f-ordem">
-              <option value="data-desc">Data: mais recente primeiro</option>
-              <option value="data-asc">Data: mais antigo primeiro</option>
+              <option value="venc-desc">Vencimento: mais recente primeiro</option>
+              <option value="venc-asc">Vencimento: mais antigo primeiro</option>
               <option value="razao-asc">Razão: A–Z</option>
               <option value="razao-desc">Razão: Z–A</option>
               <option value="banco-asc">Banco: A–Z</option>
@@ -974,7 +976,7 @@ table.list tbody tr:hover { background: var(--hover); }
           <thead>
             <tr>
               <th scope="col"><button class="th-sort" data-sort="nome" type="button">Comprovante<svg class="ic"><use href="#i-arrow-up"/></svg></button></th>
-              <th scope="col"><button class="th-sort" data-sort="data" type="button">Data<svg class="ic"><use href="#i-arrow-up"/></svg></button></th>
+              <th scope="col"><button class="th-sort" data-sort="venc" type="button">Vencimento<svg class="ic"><use href="#i-arrow-up"/></svg></button></th>
               <th scope="col"><button class="th-sort" data-sort="empresa" type="button">Beneficiário<svg class="ic"><use href="#i-arrow-up"/></svg></button></th>
               <th scope="col"><button class="th-sort" data-sort="razao" type="button">Razão (MEI)<svg class="ic"><use href="#i-arrow-up"/></svg></button></th>
               <th scope="col"><button class="th-sort" data-sort="banco" type="button">Banco<svg class="ic"><use href="#i-arrow-up"/></svg></button></th>
@@ -1104,6 +1106,10 @@ const isoLocal = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDa
 const hoje = () => isoLocal(new Date());
 const mesAtual = () => hoje().slice(0, 7);
 const validIso = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "");
+// Vencimento do comprovante; nos registros antigos, vem do título ("— venc. 10/11/2026").
+const vencDe = c => { if (!c) return ""; if (validIso(c.vencimento)) return c.vencimento; const m = /venc\.?\s*(\d{2})\/(\d{2})\/(\d{4})/i.exec(c.arquivo || ""); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; };
+// Troca o "— venc. dd/mm/aaaa" do título quando o vencimento muda (títulos sem esse trecho ficam como estão).
+const trocarVencNoTitulo = (t, v) => { const re = /\s*[—–-]\s*venc\.?\s*\d{2}\/\d{2}\/\d{4}/i; return re.test(t || "") ? limparTitulo(String(t).replace(re, v ? ` — venc. ${fmtData(v)}` : "")) : t; };
 const fmtData = iso => validIso(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "—";
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const MESES_C = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -1225,7 +1231,7 @@ const S = {
   conn: "connecting", canWrite: null,
   razaoMap: new Map(), bancoMap: new Map(), empresaMap: new Map(), nRazao: new Map(), nBanco: new Map(), nEmpresa: new Map(),
   f: { q: "", periodo: "todos", dia: "", de: "", ate: "", mes: "", empresa: "", razao: "", banco: "", valor: null },
-  ordem: "data-desc", limite: 150, view: "comprovantes",
+  ordem: "venc-desc", limite: 150, view: "comprovantes",
   ind: { base: "pagamento", de: mesAtual() + "-01", ate: hoje() },
   ultimo: null, lista: [], uso: null,
   hooks: new Set()
@@ -1288,6 +1294,7 @@ function ordenar(list, ordem = S.ordem) {
   const m = dir === "desc" ? -1 : 1;
   const cmpStr = (a, b) => a < b ? -1 : a > b ? 1 : 0;
   const prim = {
+    venc: (a, b) => cmpStr(vencDe(a), vencDe(b)),
     data: (a, b) => cmpStr(a.data || "", b.data || ""),
     cad: (a, b) => cmpStr(a.criadoEm || "", b.criadoEm || ""),
     razao: (a, b) => coll.compare(razaoNome(a.razaoId), razaoNome(b.razaoId)),
@@ -1299,6 +1306,7 @@ function ordenar(list, ordem = S.ordem) {
   return list.slice().sort((a, b) => {
     if (campo === "valor") { const av = temValor(a.valorCentavos), bv = temValor(b.valorCentavos); if (av !== bv) return av ? -1 : 1; }
     if (campo === "empresa") { const ae = !!empresaNome(a.empresaId), be = !!empresaNome(b.empresaId); if (ae !== be) return ae ? -1 : 1; }
+    if (campo === "venc") { const av = !!vencDe(a), bv = !!vencDe(b); if (av !== bv) return av ? -1 : 1; }
     const r = prim(a, b) * m; if (r) return r;
     if (campo !== "data") { const r2 = cmpStr(b.data || "", a.data || ""); if (r2) return r2; }
     return numCodigo(b.codigo) - numCodigo(a.codigo);
@@ -1439,7 +1447,7 @@ function linhaHTML(c) {
   <td class="c-comp"><div class="cc"><button class="thumb" type="button" data-act="ver" aria-label="Ver ${esc(c.arquivo)}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : ""}</button>
     <div class="c-name"><button class="link" type="button" data-act="ver">${esc(c.arquivo)}</button>
     <span class="code">${esc(c.codigo || "")}${c.exemplo ? `<span class="pill warn">Exemplo</span>` : ""}</span></div></div></td>
-  <td class="c-data" data-label="Data">${fmtData(c.data)}</td>
+  <td class="c-data" data-label="Vencimento">${vencDe(c) ? fmtData(vencDe(c)) : `<span class="muted">Sem vencimento</span>`}</td>
   <td class="c-empresa" data-label="Beneficiário">${en ? `${esc(en)}${ea ? `<div class="apelido">${esc(ea)}</div>` : ""}` : `<span class="muted">Sem beneficiário</span>`}</td>
   <td class="c-razao" data-label="Razão">${rn ? esc(rn) : `<span class="muted">Sem razão</span>`}</td>
   <td class="c-banco" data-label="Banco">${bn ? esc(bn) : `<span class="muted">Sem banco</span>`}</td>
@@ -1529,7 +1537,7 @@ $("#f-toggle").addEventListener("click", () => {
 $$(".th-sort").forEach(b => b.addEventListener("click", () => {
   const [campo, dir] = S.ordem.split("-");
   const k = b.dataset.sort;
-  S.ordem = k === campo ? `${k}-${dir === "asc" ? "desc" : "asc"}` : `${k}-${k === "data" || k === "valor" ? "desc" : "asc"}`;
+  S.ordem = k === campo ? `${k}-${dir === "asc" ? "desc" : "asc"}` : `${k}-${k === "data" || k === "venc" || k === "valor" ? "desc" : "asc"}`;
   try { localStorage.setItem("gc-ordem", S.ordem); } catch (x) {}
   renderComprovantes();
 }));
@@ -1855,7 +1863,8 @@ function abrirForm(opts) {
       <p class="ferr" id="fe-img"></p>
     </div>
     <div class="field" id="fw-nome"><label for="fc-nome">Título do comprovante <em>· preenchido com o beneficiário e o vencimento</em></label><input type="text" id="fc-nome" maxlength="120" placeholder="Ex.: CIA DISTRIBUIDORA DE ENERGIA S.A. — venc. 10/11/2026" autocomplete="off"><p class="ferr" id="fe-nome"></p><p class="fhint" id="fh-nome"></p></div>
-    <div class="grid2">
+    <div class="grid3">
+      <div class="field" id="fw-venc"><label for="fc-venc">Vencimento <em>· se houver</em></label><input type="date" id="fc-venc" min="1990-01-01" max="2100-12-31"></div>
       <div class="field" id="fw-data"><label for="fc-data">Data do pagamento</label><div class="with-btn"><input type="date" id="fc-data" min="1990-01-01" max="2100-12-31"><button type="button" class="btn sm" id="fc-hoje" style="height:38px">Hoje</button></div><p class="ferr" id="fe-data"></p></div>
       <div class="field" id="fw-valor"><label for="fc-valor">Valor do boleto</label><div class="money-wrap"><span>R$</span><input type="text" id="fc-valor" inputmode="decimal" placeholder="0,00" autocomplete="off" maxlength="18"></div><p class="ferr" id="fe-valor"></p></div>
     </div>
@@ -1871,7 +1880,7 @@ function abrirForm(opts) {
   const m = modal({ title: titulo, body, footer, dismiss: false });
   const el = m.el, q = s => el.querySelector(s);
   const st = { file: null, prep: null, hash: null, url: null, nomeAuto: true, checando: false, preparando: false, bloqueio: "", leitura: null, auto: new Set(), padrao: new Set(), sug: {}, novoBenef: null, vencimento: "" };
-  const selR = q("#fc-razao"), selB = q("#fc-banco"), selE = q("#fc-empresa"), inNome = q("#fc-nome"), inData = q("#fc-data"), inApelido = q("#fc-apelido");
+  const selR = q("#fc-razao"), selB = q("#fc-banco"), selE = q("#fc-empresa"), inNome = q("#fc-nome"), inData = q("#fc-data"), inApelido = q("#fc-apelido"), inVenc = q("#fc-venc");
   const valorCtl = ligarValor(q("#fc-valor"), () => q("#fe-valor").textContent && setErro("valor", ""));
 
   const refresh = () => {
@@ -1892,7 +1901,7 @@ function abrirForm(opts) {
 
   // valores iniciais
   if (modo === "editar") {
-    inNome.value = comp.arquivo || ""; inData.value = comp.data || ""; selR.value = comp.razaoId || ""; selB.value = comp.bancoId || ""; st.nomeAuto = false;
+    inNome.value = comp.arquivo || ""; inData.value = comp.data || ""; inVenc.value = vencDe(comp); st.vencimento = inVenc.value; selR.value = comp.razaoId || ""; selB.value = comp.bancoId || ""; st.nomeAuto = false;
     selE.value = S.empresaMap.has(comp.empresaId) ? comp.empresaId : ""; valorCtl.set(comp.valorCentavos);
   } else if (modo === "religar") {
     inNome.value = solto.arquivo || solto.imagem?.nome || ""; inData.value = solto.data || "";
@@ -1919,6 +1928,12 @@ function abrirForm(opts) {
   const limparErro = k => setErro(k, "");
   inNome.addEventListener("input", () => { st.nomeAuto = false; inNome.classList.remove("auto-filled"); limparErro("nome"); avisoNome(); });
   inData.addEventListener("input", () => limparErro("data"));
+  inVenc.addEventListener("input", () => {
+    st.vencimento = validIso(inVenc.value) ? inVenc.value : "";
+    if (modo === "novo" && st.nomeAuto) { tituloAuto(); return; }
+    const novo = trocarVencNoTitulo(inNome.value, st.vencimento);
+    if (novo !== inNome.value) { inNome.value = novo; avisoNome(); }
+  });
   selR.addEventListener("change", () => limparErro("razao"));
   selB.addEventListener("change", () => limparErro("banco"));
   selE.addEventListener("change", () => limparErro("empresa"));
@@ -1938,7 +1953,7 @@ function abrirForm(opts) {
   inApelido.addEventListener("input", () => { st.apelidoEditado = true; notaApelido(); });
   const inValorEl = q("#fc-valor");
   // Um campo preenchido pela leitura deixa de ser destacado quando a pessoa mexe nele.
-  [inData, inValorEl, selE, selR, selB].forEach(c => ["input", "change"].forEach(t => c.addEventListener(t, ev => { if (ev.isTrusted) { c.classList.remove("auto-filled"); st.auto.delete(c); st.padrao.delete(c); } })));
+  [inData, inVenc, inValorEl, selE, selR, selB].forEach(c => ["input", "change"].forEach(t => c.addEventListener(t, ev => { if (ev.isTrusted) { c.classList.remove("auto-filled"); st.auto.delete(c); st.padrao.delete(c); } })));
   [["empresa", selE], ["razao", selR], ["banco", selB]].forEach(([t, s]) => s.addEventListener("change", () => { if (s.value) q("#sug-" + t).textContent = ""; }));
   q("#fc-hoje").addEventListener("click", () => { inData.value = hoje(); limparErro("data"); });
   const avisoNome = () => {
@@ -1995,7 +2010,9 @@ function abrirForm(opts) {
       caixa("warn", `<p>Não reconheci um comprovante de pagamento neste arquivo. Preencha os campos manualmente.</p>`); return;
     }
     const lidos = [], faltam = [], novos = [];
-    st.vencimento = typeof r.vencimento === "string" && validIso(r.vencimento) && r.vencimento >= "1990-01-01" && r.vencimento <= "2100-12-31" ? r.vencimento : "";
+    const vLido = typeof r.vencimento === "string" && validIso(r.vencimento) && r.vencimento >= "1990-01-01" && r.vencimento <= "2100-12-31" ? r.vencimento : "";
+    if (vLido && livre(inVenc)) { inVenc.value = vLido; marcar(inVenc); }
+    st.vencimento = validIso(inVenc.value) ? inVenc.value : "";
     if (typeof r.data === "string" && validIso(r.data) && r.data >= "1990-01-01" && r.data <= "2100-12-31") {
       if (livre(inData)) { inData.value = r.data; marcar(inData); limparErro("data"); }
       lidos.push("data");
@@ -2027,7 +2044,7 @@ function abrirForm(opts) {
       } else if (!sel.value) faltam.push(ENT[tipo].campo);
     }
     tituloAuto();
-    if (st.vencimento && st.nomeAuto) lidos.push("vencimento no título");
+    if (vLido) lidos.push("vencimento");
     let html = lidos.length ? `<p><b>Preenchido pelo comprovante${r && r.origem === "texto" ? " (texto do PDF)" : ""}:</b> ${juntar(lidos)}. Confira antes de salvar.` : `<p>Não consegui ler os dados deste comprovante.`;
     if (novos.length) html += ` Cadastro novo para confirmar: ${juntar(novos)}.`;
     if (faltam.length) html += ` Preencha manualmente: ${juntar(faltam)}.`;
@@ -2091,7 +2108,9 @@ function abrirForm(opts) {
     const input = q("#fc-file"), drop = q("#drop"), pick = q("#pick");
     const escolher = async file => {
       setErro("img", ""); st.bloqueio = ""; st.file = file; st.prep = null; st.hash = null;
-      if (st.novoBenef || st.vencimento) { st.novoBenef = null; st.vencimento = ""; refresh(); syncApelido(true); }
+      if (st.auto.has(inVenc)) { inVenc.value = ""; inVenc.classList.remove("auto-filled"); st.auto.delete(inVenc); }
+      st.vencimento = validIso(inVenc.value) ? inVenc.value : "";
+      if (st.novoBenef) { st.novoBenef = null; refresh(); syncApelido(true); }
       if (st.leitura) st.leitura.abort();
       if (autoBox) autoBox.hidden = true;
       const ehPdf = /\.pdf$/i.test(file.name || "") || file.type === "application/pdf";
@@ -2179,7 +2198,7 @@ function abrirForm(opts) {
     let enviado = null;
     try {
       const agora = nowIso();
-      if (modo !== "editar") dados.vencimento = st.vencimento || "";
+      dados.vencimento = validIso(inVenc.value) ? inVenc.value : "";
       // Beneficiário lido que ainda não existe: cadastra agora, com o apelido digitado.
       if (dados.empresaId === "__novo__" && st.novoBenef) {
         status.textContent = "Cadastrando o beneficiário…";
@@ -2339,6 +2358,7 @@ function abrirLote(arquivos, opts = {}) {
           <button class="icon-btn lt-x" type="button" aria-label="Tirar ${esc(file.name || "arquivo")} da lista" title="Tirar da lista">${ICON("x")}</button>
         </div>
         <div class="lt-campos">
+          <label class="lt-f"><span>Vencimento</span><input type="date" class="lt-venc" min="1990-01-01" max="2100-12-31"></label>
           <label class="lt-f"><span>Data do pagamento</span><input type="date" class="lt-data" min="1990-01-01" max="2100-12-31"></label>
           <label class="lt-f"><span>Valor</span><span class="money-wrap"><span>R$</span><input type="text" class="lt-valor" inputmode="decimal" placeholder="0,00" maxlength="18"></span></label>
           <label class="lt-f"><span>Beneficiário</span><select class="lt-empresa"></select></label>
@@ -2348,13 +2368,14 @@ function abrirLote(arquivos, opts = {}) {
         <p class="lt-msg"></p>
       </div>`;
     const g = s => el.querySelector(s);
-    Object.assign(it, { el, inTitulo: g(".lt-titulo"), inData: g(".lt-data"), selE: g(".lt-empresa"), selR: g(".lt-razao"), selB: g(".lt-banco") });
+    Object.assign(it, { el, inTitulo: g(".lt-titulo"), inData: g(".lt-data"), inVenc: g(".lt-venc"), selE: g(".lt-empresa"), selR: g(".lt-razao"), selB: g(".lt-banco") });
     it.valorCtl = ligarValor(g(".lt-valor"), () => atualizar(it));
     it.inTitulo.value = limparTitulo(file.name || "");
     preencherSelects(it);
     if (S.razoes.length === 1) { it.selR.value = S.razoes[0].id; it.selR.dataset.padrao = "1"; }
     it.inTitulo.addEventListener("input", () => { it.tituloAuto = false; atualizar(it); });
     it.inData.addEventListener("input", () => atualizar(it));
+    it.inVenc.addEventListener("input", () => { it.vencimento = validIso(it.inVenc.value) ? it.inVenc.value : ""; if (it.tituloAuto) tituloAuto(it); else it.inTitulo.value = trocarVencNoTitulo(it.inTitulo.value, it.vencimento); atualizar(it); });
     [["empresa", it.selE], ["razao", it.selR], ["banco", it.selB]].forEach(([t, sel]) => sel.addEventListener("change", () => {
       sel.dataset.padrao = "";
       if (t === "empresa") tituloAuto(it);
@@ -2433,7 +2454,9 @@ function abrirLote(arquivos, opts = {}) {
   const aplicar = (it, r) => {
     if (!r || typeof r !== "object" || Array.isArray(r) || r.legivel === false) { it.aviso = "Não reconheci um comprovante de pagamento neste arquivo."; return; }
     if (typeof r.data === "string" && validIso(r.data) && r.data >= "1990-01-01" && r.data <= "2100-12-31" && !it.inData.value) it.inData.value = r.data;
-    it.vencimento = typeof r.vencimento === "string" && validIso(r.vencimento) && r.vencimento >= "1990-01-01" && r.vencimento <= "2100-12-31" ? r.vencimento : "";
+    const vLido = typeof r.vencimento === "string" && validIso(r.vencimento) && r.vencimento >= "1990-01-01" && r.vencimento <= "2100-12-31" ? r.vencimento : "";
+    if (vLido && !it.inVenc.value) it.inVenc.value = vLido;
+    it.vencimento = validIso(it.inVenc.value) ? it.inVenc.value : "";
     let cents = null;
     if (typeof r.valor === "number" && isFinite(r.valor)) cents = Math.round(r.valor * 100);
     else if (typeof r.valor === "string") cents = r.valor.includes(",") ? lerValorLivre(r.valor) : Math.round(parseFloat(r.valor.replace(/[^\d.]/g, "")) * 100);
@@ -2635,7 +2658,7 @@ function abrirSubstituir(comp) {
 async function abrirExcluir(comp) {
   if (!podeEscrever()) return;
   const html = `<p>O registro abaixo será removido da tabela e dos indicadores.</p>
-    <dl class="recap"><dt>Código</dt><dd class="mono">${esc(comp.codigo)}</dd><dt>Arquivo</dt><dd>${esc(comp.arquivo)}</dd><dt>Data</dt><dd>${fmtData(comp.data)}</dd><dt>Valor</dt><dd class="mono">${fmtBRL(comp.valorCentavos)}</dd><dt>Beneficiário</dt><dd>${esc(rotuloEmpresa(S.empresaMap.get(comp.empresaId)) || "—")}</dd><dt>Razão</dt><dd>${esc(razaoNome(comp.razaoId) || "—")}</dd><dt>Banco</dt><dd>${esc(bancoNome(comp.bancoId) || "—")}</dd></dl>
+    <dl class="recap"><dt>Código</dt><dd class="mono">${esc(comp.codigo)}</dd><dt>Arquivo</dt><dd>${esc(comp.arquivo)}</dd><dt>Vencimento</dt><dd>${vencDe(comp) ? fmtData(vencDe(comp)) : "—"}</dd><dt>Valor</dt><dd class="mono">${fmtBRL(comp.valorCentavos)}</dd><dt>Beneficiário</dt><dd>${esc(rotuloEmpresa(S.empresaMap.get(comp.empresaId)) || "—")}</dd><dt>Razão</dt><dd>${esc(razaoNome(comp.razaoId) || "—")}</dd><dt>Banco</dt><dd>${esc(bancoNome(comp.bancoId) || "—")}</dd></dl>
     <label class="check danger"><input type="checkbox" id="ex-apagar"${comp.exemplo ? " checked" : ""}><span><b>Apagar também o arquivo da imagem</b><span>Não pode ser desfeito. Sem marcar, a imagem fica guardada em Arquivos sem vínculo, onde você pode criar um novo registro com ela.</span></span></label>`;
   const r = await confirmar({ title: `Excluir ${comp.codigo}?`, html, ok: "Excluir registro", danger: true });
   if (!r) return;
@@ -2755,8 +2778,8 @@ function abrirVisualizador(id, ids) {
     q("#v-info").innerHTML = `<dl class="meta">
       <div><dt>Código</dt><dd class="mono">${esc(c.codigo)}${c.exemplo ? ` <span class="pill warn">Exemplo</span>` : ""}</dd></div>
       <div><dt>Comprovante</dt><dd>${esc(c.arquivo)}</dd></div>
+      <div><dt>Vencimento</dt><dd class="mono">${vencDe(c) ? fmtData(vencDe(c)) : "—"}</dd></div>
       <div><dt>Data do pagamento</dt><dd class="mono">${fmtData(c.data)}</dd></div>
-      ${c.vencimento ? `<div><dt>Vencimento</dt><dd class="mono">${fmtData(c.vencimento)}</dd></div>` : ""}
       <div><dt>Valor do boleto</dt><dd class="mono">${fmtBRL(c.valorCentavos)}</dd></div>
       <div><dt>Beneficiário</dt><dd>${esc(empresaNome(c.empresaId) || "—")}</dd></div>
       <div><dt>Apelido (empresa)</dt><dd>${esc(empresaApelido(c.empresaId) || "—")}</dd></div>
