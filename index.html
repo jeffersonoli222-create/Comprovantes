@@ -548,9 +548,9 @@ input.auto-filled, select.auto-filled { background-color: var(--accent-soft); bo
 .lt-resumo .lt-status { height: 22px; }
 .lt-list { display: flex; flex-direction: column; gap: 10px; }
 .lt-item { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.lt-item[data-estado="revisar"] { border-color: var(--warn-line); }
+.lt-item[data-estado="revisar"], .lt-item[data-estado="parecido"] { border-color: var(--warn-line); }
 .lt-item[data-estado="salvo"] { background: var(--surface-2); }
-.lt-item[data-estado="erro"], .lt-item[data-estado="duplicado"] { border-color: var(--danger); }
+.lt-item[data-estado="erro"] { border-color: var(--danger); }
 .lt-thumb { width: 64px; height: 84px; }
 .lt-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .lt-top { display: flex; gap: 8px; align-items: center; }
@@ -563,13 +563,15 @@ input.auto-filled, select.auto-filled { background-color: var(--accent-soft); bo
 .lt-status { flex: none; display: inline-flex; gap: 6px; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
 .lt-status .spin { width: 12px; height: 12px; border-width: 2px; }
 .lt-status.pronto { background: var(--accent-soft); color: var(--accent); }
-.lt-status.revisar { background: var(--warn-soft); color: var(--warn); }
-.lt-status.erro, .lt-status.duplicado { background: var(--danger-soft); color: var(--danger); }
+.lt-status.revisar, .lt-status.parecido { background: var(--warn-soft); color: var(--warn); }
+.lt-status.erro { background: var(--danger-soft); color: var(--danger); }
 .lt-status.salvo { background: var(--accent); color: var(--accent-ink); }
 .lt-msg { font-size: 12.5px; color: var(--muted); }
 .lt-msg:empty { display: none; }
-.lt-item[data-estado="revisar"] .lt-msg { color: var(--warn); }
-.lt-item[data-estado="erro"] .lt-msg, .lt-item[data-estado="duplicado"] .lt-msg { color: var(--danger); }
+.lt-item[data-estado="revisar"] .lt-msg, .lt-item[data-estado="parecido"] .lt-msg { color: var(--warn); }
+.lt-par { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; font-size: 13px; font-weight: 600; cursor: pointer; }
+.lt-par input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.lt-item[data-estado="erro"] .lt-msg { color: var(--danger); }
 .lt-vazio { padding: 32px 16px; text-align: center; color: var(--muted); border: 1.5px dashed var(--line-strong); border-radius: 12px; }
 .head-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 1100px) { .lt-campos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -730,6 +732,11 @@ table.list tbody tr:hover { background: var(--hover); }
 .pick-meta span { color: var(--muted); font-size: 13px; }
 .pick-meta .ok { color: var(--ok); }
 .pick-meta .bad { color: var(--danger); }
+.pick-meta .warn { color: var(--warn); }
+.par-box { flex-direction: column; align-items: stretch; gap: 6px; }
+.par-lista { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.par-lista li { overflow-wrap: anywhere; }
+.par-lista .muted { font-size: 12.5px; }
 .swap { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
 .swap .side-img { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; min-width: 0; }
 .swap .side-img img { width: 100%; max-height: 180px; object-fit: contain; background: var(--stage); border-radius: 8px; }
@@ -2190,6 +2197,28 @@ function acharDuplicado(hash, ignorarId) {
   if (s) return { tipo: "solto", item: s };
   return null;
 }
+// Comprovantes parecidos: mesmo arquivo, ou mesmo valor, beneficiário, vencimento (ou data do pagamento,
+// quando não há vencimento) e razão. Podem ser pagamentos diferentes, então o sistema pergunta antes de salvar.
+function mesmosDados(a, b) {
+  if (!(a.valor > 0) || a.valor !== b.valor) return false;
+  if (!a.empresaId || a.empresaId !== b.empresaId) return false;
+  if (a.venc || b.venc) { if (a.venc !== b.venc) return false; }
+  else if (!a.data || a.data !== b.data) return false;
+  if (a.razaoId && b.razaoId && a.razaoId !== b.razaoId) return false;
+  return true;
+}
+const dadosComp = c => ({ valor: c.valorCentavos, empresaId: c.empresaId, venc: vencDe(c), data: c.data || "", razaoId: c.razaoId || "" });
+function acharParecidos(d, ignorarId) {
+  const out = [];
+  for (const c of S.comps) {
+    if (c.id === ignorarId) continue;
+    if (d.hash && c.imagem && c.imagem.hash === d.hash) out.push({ c, motivo: "arquivo" });
+    else if (mesmosDados(d, dadosComp(c))) out.push({ c, motivo: "dados" });
+  }
+  return out.sort((a, b) => (a.motivo === "arquivo" ? 0 : 1) - (b.motivo === "arquivo" ? 0 : 1) || numCodigo(b.c.codigo) - numCodigo(a.c.codigo));
+}
+const motivoTxt = m => m === "arquivo" ? "mesmo arquivo" : "mesmo valor, beneficiário e data";
+const linhaParecido = ({ c, motivo }) => `<li><b>${esc(c.codigo)}</b> · ${esc(c.arquivo)}<br><span class="muted">${fmtBRL(c.valorCentavos)}${vencDe(c) ? ` · venc. ${fmtData(vencDe(c))}` : ` · pago em ${fmtData(c.data)}`}${razaoNome(c.razaoId) ? ` · ${esc(razaoNome(c.razaoId))}` : ""} · ${motivoTxt(motivo)}</span></li>`;
 // Título do comprovante: texto livre (aceita a barra das datas). Nome de arquivo continua em nomeDoArquivo.
 const limparTitulo = t => String(t || "").replace(/[\u0000-\u001f\u007f]/g, "").trim().replace(/\s+/g, " ").slice(0, 120);
 function nomeDoArquivo(n) {
@@ -2256,6 +2285,7 @@ function abrirForm(opts) {
         <div class="auto-box" id="auto-box" hidden></div>`}
       <p class="ferr" id="fe-img"></p>
     </div>
+    <div class="auto-box warn par-box" id="parecido-box" hidden></div>
     <div class="field" id="fw-tipo"><span class="lbl">Tipo</span>
       <div class="seg seg-tipo" id="fc-tipo" role="group" aria-label="Tipo do comprovante"><button type="button" data-tipo="boleto" aria-pressed="false">Boleto</button><button type="button" data-tipo="fatura" aria-pressed="false">Fatura de cartão</button><button type="button" data-tipo="pessoal" aria-pressed="false">Pessoal</button></div>
       <p class="fnota" id="fn-tipo"></p></div>
@@ -2402,6 +2432,24 @@ function abrirForm(opts) {
   selE.addEventListener("change", sugerirConta);
   setTipo(st.tipo);
   sugerirConta();
+
+  // ---------- parecido com um comprovante já cadastrado ----------
+  const parecidosAgora = () => modo === "editar" ? [] : acharParecidos({
+    hash: modo === "novo" ? st.hash : (solto && solto.imagem ? solto.imagem.hash : ""),
+    valor: valorCtl.get(), empresaId: selE.value === "__novo__" ? "" : selE.value,
+    venc: validIso(inVenc.value) ? inVenc.value : "", data: inData.value, razaoId: selR.value });
+  const avisoParecido = () => {
+    const box = q("#parecido-box"); if (!box) return;
+    const ps = parecidosAgora();
+    if (!ps.length && !st.soltoIgual) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    box.innerHTML = ps.length
+      ? `<p><b>${ps.length === 1 ? "Parece igual a um comprovante já cadastrado." : `Parece igual a ${num(ps.length)} comprovantes já cadastrados.`}</b> Se for outro pagamento, como um boleto de mesmo valor, pode salvar normalmente: vou confirmar antes.</p><ul class="par-lista">${ps.slice(0, 4).map(linhaParecido).join("")}</ul>`
+      : `<p><b>Este arquivo já está guardado em Arquivos sem vínculo.</b> Você pode salvar mesmo assim (a cópia guardada continua lá) ou usar Criar registro em Arquivos sem vínculo.</p>`;
+  };
+  [q("#fc-valor"), inVenc, inData].forEach(c => c.addEventListener("input", avisoParecido));
+  q("#fc-valor").addEventListener("blur", avisoParecido);
+  [selE, selR].forEach(c => c.addEventListener("change", avisoParecido));
   if (modo === "editar") q("#fc-trocar").addEventListener("click", () => { m.close(); abrirSubstituir(comp); });
 
   // ---------- leitura automática ----------
@@ -2477,6 +2525,7 @@ function abrirForm(opts) {
     if (r.fatura_cartao === true && modo === "novo" && !st.tipoManual && st.tipo === "boleto") { setTipo("fatura", true); lidos.push("tipo (fatura de cartão)"); }
     sugerirConta();
     tituloAuto();
+    avisoParecido();
     if (vLido) lidos.push("vencimento");
     let html = lidos.length ? `<p><b>Preenchido pelo comprovante${r && r.origem === "texto" ? " (texto do PDF)" : ""}:</b> ${juntar(lidos)}. Confira antes de salvar.` : `<p>Não consegui ler os dados deste comprovante.`;
     if (novos.length) html += ` Cadastro novo para confirmar: ${juntar(novos)}.`;
@@ -2540,7 +2589,7 @@ function abrirForm(opts) {
   if (!imgFixa) {
     const input = q("#fc-file"), drop = q("#drop"), pick = q("#pick");
     const escolher = async file => {
-      setErro("img", ""); st.bloqueio = ""; st.file = file; st.prep = null; st.hash = null;
+      setErro("img", ""); st.bloqueio = ""; st.file = file; st.prep = null; st.hash = null; st.soltoIgual = null;
       if (st.auto.has(inVenc)) { inVenc.value = ""; inVenc.classList.remove("auto-filled"); st.auto.delete(inVenc); }
       st.vencimento = validIso(inVenc.value) ? inVenc.value : "";
       if (st.novoBenef) { st.novoBenef = null; refresh(); syncApelido(true); }
@@ -2568,18 +2617,12 @@ function abrirForm(opts) {
       st.checando = false;
       if (st.file !== file) return;
       st.hash = hash;
+      // O mesmo arquivo já cadastrado não bloqueia mais: avisa e pergunta antes de salvar.
       const d = acharDuplicado(hash);
-      if (d && d.tipo === "comp") {
-        st.bloqueio = `Este comprovante já está cadastrado como ${d.item.codigo} (${d.item.arquivo}).`;
-        stt.className = "bad"; stt.textContent = "Já cadastrado";
-        setErro("img", st.bloqueio); return;
-      }
-      if (d && d.tipo === "solto") {
-        st.bloqueio = "Este comprovante já está guardado em Arquivos sem vínculo. Use a opção Criar registro de lá para reaproveitá-lo.";
-        stt.className = "bad"; stt.textContent = "Já guardado";
-        setErro("img", st.bloqueio); return;
-      }
-      stt.className = "ok"; stt.textContent = prep.tipo === "pdf" ? "PDF convertido, pronto para salvar" : "Imagem nova, pronta para salvar";
+      if (d && d.tipo === "comp") { stt.className = "warn"; stt.textContent = `Mesmo arquivo de ${d.item.codigo}`; }
+      else if (d && d.tipo === "solto") { stt.className = "warn"; stt.textContent = "Mesmo arquivo guardado em Arquivos sem vínculo"; st.soltoIgual = d.item; }
+      else { stt.className = "ok"; stt.textContent = prep.tipo === "pdf" ? "PDF convertido, pronto para salvar" : "Imagem nova, pronta para salvar"; }
+      avisoParecido();
       lerAutomatico();
     };
     escolherArquivo = escolher;
@@ -2626,7 +2669,16 @@ function abrirForm(opts) {
 
   const salvar = async outro => {
     q("#fc-err").textContent = "";
-    if (!validar()) return;
+    if (!validar() || st.perguntando) return;
+    // Parecido com um já cadastrado: pergunta antes, porque pode ser outro pagamento de mesmo valor.
+    const ps = parecidosAgora();
+    if (ps.length || st.soltoIgual) {
+      st.perguntando = true;
+      const r = await confirmar({ title: "Salvar mesmo assim?", ok: "Salvar mesmo assim",
+        html: `<p>${ps.length ? (ps.length === 1 ? "Este comprovante parece igual a um que já está cadastrado:" : `Este comprovante parece igual a ${num(ps.length)} que já estão cadastrados:`) : "Este arquivo já está guardado em Arquivos sem vínculo."}</p>${ps.length ? `<ul class="par-lista">${ps.slice(0, 5).map(linhaParecido).join("")}</ul>` : ""}<p class="muted" style="margin-top:10px">Se for outro pagamento, como um boleto de mesmo valor, salve mesmo assim. Se for o mesmo comprovante, cancele.</p>` });
+      st.perguntando = false;
+      if (!r) return;
+    }
     const status = q("#fc-status");
     const dados = { arquivo: limparTitulo(inNome.value), data: inData.value, valorCentavos: valorCtl.get(), empresaId: selE.value, razaoId: selR.value, bancoId: selB.value, tipoPag: st.tipo };
     m.busy(true);
@@ -2696,6 +2748,7 @@ function abrirForm(opts) {
   const bo = q("#fc-outro"); if (bo) bo.addEventListener("click", () => salvar(true));
   q("#fc").addEventListener("submit", e => { e.preventDefault(); salvar(false); });
   avisoNome();
+  avisoParecido();
   if (opts.arquivo && escolherArquivo) escolherArquivo(opts.arquivo);
 }
 
@@ -2738,41 +2791,71 @@ function abrirLote(arquivos, opts = {}) {
     }
     return f;
   };
-  const estado = it => it.salvo ? "salvo" : it.salvando ? "salvando" : it.erro ? "erro" : it.dup ? "duplicado" : it.preparando ? "preparando" : it.lendo ? "lendo" : faltando(it).length ? "revisar" : "pronto";
-  const ROTULO = { salvo: "Salvo", salvando: "Salvando…", erro: "Não abriu", duplicado: "Já cadastrado", preparando: "Abrindo…", lendo: "Lendo…", revisar: "Revisar", pronto: "Pronto" };
+  const estado = it => it.salvo ? "salvo" : it.salvando ? "salvando" : it.erro ? "erro" : it.preparando ? "preparando" : it.lendo ? "lendo" : (it.par.length && !it.parOk) ? "parecido" : faltando(it).length ? "revisar" : "pronto";
+  const ROTULO = { salvo: "Salvo", salvando: "Salvando…", erro: "Não abriu", parecido: "Parecido", preparando: "Abrindo…", lendo: "Lendo…", revisar: "Revisar", pronto: "Pronto" };
+  // Parece com um já cadastrado ou com um arquivo anterior desta lista? Não bloqueia: pede para confirmar.
+  const dadosDe = x => ({ hash: x.hash, valor: x.valorCtl.get(), empresaId: x.selE.value === "__novo__" ? "" : x.selE.value, venc: x.vencimento, data: x.inData.value, razaoId: x.selR.value });
+  const conferirParecido = it => {
+    const par = [];
+    if (!it.salvo && !it.erro && it.prep) {
+      const d = dadosDe(it);
+      for (const p of acharParecidos(d)) par.push(`${p.c.codigo} (${motivoTxt(p.motivo)})`);
+      if (it.soltoIgual) par.push("um arquivo de Arquivos sem vínculo (mesmo arquivo)");
+      const antes = itens.slice(0, Math.max(0, itens.indexOf(it))).filter(x => !x.erro && !x.salvo && x.prep);
+      if (antes.some(x => x.hash && x.hash === it.hash)) par.push("outro arquivo desta lista (mesmo arquivo)");
+      else if (antes.some(x => mesmosDados(d, dadosDe(x)))) par.push("outro arquivo desta lista (mesmo valor, beneficiário e data)");
+    }
+    it.par = par;
+  };
   const resumo = () => {
     if (fechado) return;
-    const c = { pronto: 0, revisar: 0, lendo: 0, preparando: 0, duplicado: 0, erro: 0, salvo: 0, salvando: 0 };
-    itens.forEach(it => { c[estado(it)]++; });
+    const c = { pronto: 0, revisar: 0, lendo: 0, preparando: 0, parecido: 0, erro: 0, salvo: 0, salvando: 0 };
+    let pc = 0;
+    itens.forEach(it => {
+      conferirParecido(it);
+      const e = estado(it);
+      if (it.el && it._k !== e + "|" + it.par.join(";")) pintar(it);   // mudou por causa de outro arquivo
+      c[e]++;
+      if (e === "parecido" && !faltando(it).length) pc++;
+    });
     const pills = [];
     if (c.preparando + c.lendo) pills.push(`<span class="lt-status"><span class="spin" aria-hidden="true"></span>lendo ${num(c.preparando + c.lendo)}</span>`);
     if (c.pronto) pills.push(`<span class="lt-status pronto">${plural(c.pronto, "pronto", "prontos")}</span>`);
     if (c.revisar) pills.push(`<span class="lt-status revisar">${num(c.revisar)} para revisar</span>`);
-    if (c.duplicado) pills.push(`<span class="lt-status duplicado">${plural(c.duplicado, "já cadastrado", "já cadastrados")}</span>`);
+    if (c.parecido) pills.push(`<span class="lt-status parecido">${plural(c.parecido, "parecido", "parecidos")} com outro</span>`);
     if (c.erro) pills.push(`<span class="lt-status erro">${num(c.erro)} não ${c.erro === 1 ? "abriu" : "abriram"}</span>`);
     if (c.salvo) pills.push(`<span class="lt-status salvo">${plural(c.salvo, "salvo", "salvos")}</span>`);
     q("#lt-resumo").innerHTML = itens.length ? `<b>${plural(itens.length, "arquivo", "arquivos")}</b>${pills.join("")}` : "";
     if (!itens.length) lista.innerHTML = `<div class="lt-vazio">Nenhum arquivo na lista. Use <b>Adicionar arquivos</b> ou arraste comprovantes para cá.</div>`;
     else { const v = lista.querySelector(".lt-vazio"); if (v) v.remove(); }
     const bt = q("#lt-salvar");
-    bt.disabled = !c.pronto || salvandoTudo;
-    bt.textContent = c.pronto ? `Salvar ${plural(c.pronto, "pronto", "prontos")}` : "Salvar prontos";
+    bt.disabled = !(c.pronto + pc) || salvandoTudo;
+    bt.textContent = c.pronto ? `Salvar ${plural(c.pronto, "pronto", "prontos")}` : pc ? `Salvar ${plural(pc, "parecido", "parecidos")}` : "Salvar prontos";
     m.title(opts.titulo ? `${opts.titulo}${itens.length ? ` (${num(itens.length)})` : ""}` : itens.length ? `Enviar ${plural(itens.length, "comprovante", "comprovantes")}` : "Enviar vários comprovantes");
   };
-  const atualizar = it => {
+  const pintar = it => {
     if (fechado || !it.el) return;
     const e = estado(it);
+    it._k = e + "|" + it.par.join(";");
     it.el.dataset.estado = e;
     const st = it.el.querySelector(".lt-status");
     st.className = "lt-status " + e;
     st.innerHTML = (["lendo", "preparando", "salvando"].includes(e) ? `<span class="spin" aria-hidden="true"></span>` : "") + esc(e === "salvo" ? `Salvo · ${it.codigo}` : ROTULO[e]);
     const msg = it.el.querySelector(".lt-msg");
     msg.textContent = e === "erro" ? it.erro
-      : e === "duplicado" ? `Este arquivo já está cadastrado (${it.dup}). Ele não será salvo de novo.`
+      : e === "parecido" ? `Parece igual a ${juntarLista(it.par)}.${faltando(it).length ? ` Falta preencher: ${juntarLista(faltando(it))}.` : ""} Se for outro pagamento, como um boleto de mesmo valor, marque Salvar mesmo assim.`
       : e === "revisar" ? `Falta preencher: ${juntarLista(faltando(it))}.${it.aviso ? " " + it.aviso : ""}`
       : e === "salvo" ? "" : (it.aviso || "");
-    const travar = ["salvo", "salvando", "erro", "duplicado"].includes(e);
+    const travar = ["salvo", "salvando", "erro"].includes(e);
     it.el.querySelectorAll(".lt-main input, .lt-main select").forEach(c => { c.disabled = travar; });
+    const lp = it.el.querySelector(".lt-par");
+    lp.hidden = !it.par.length || travar;
+    lp.querySelector("input").checked = !!it.parOk;
+  };
+  const atualizar = it => {
+    if (fechado || !it.el) return;
+    conferirParecido(it);
+    pintar(it);
     resumo();
   };
   const preencherSelects = it => {
@@ -2791,7 +2874,7 @@ function abrirLote(arquivos, opts = {}) {
 
   // ----- uma linha por arquivo -----
   const criarItem = file => {
-    const it = { k: ++seq, file, prep: null, hash: null, url: null, preparando: true, lendo: false, salvando: false, salvo: false, codigo: "", erro: "", dup: "", aviso: "", tituloAuto: true, vencimento: "", novo: { empresa: null, razao: null, banco: null } };
+    const it = { k: ++seq, file, prep: null, hash: null, url: null, preparando: true, lendo: false, salvando: false, salvo: false, codigo: "", erro: "", par: [], parOk: false, soltoIgual: false, aviso: "", tituloAuto: true, vencimento: "", novo: { empresa: null, razao: null, banco: null } };
     const el = document.createElement("article");
     el.className = "lt-item";
     el.innerHTML = `<button class="lt-thumb thumb" type="button" aria-label="Ampliar ${esc(file.name || "arquivo")}"></button>
@@ -2811,6 +2894,7 @@ function abrirLote(arquivos, opts = {}) {
           <label class="lt-f"><span>Banco</span><select class="lt-banco"></select></label>
         </div>
         <p class="lt-msg"></p>
+        <label class="lt-par" hidden><input type="checkbox" class="lt-par-ok"><span>Salvar mesmo assim</span></label>
       </div>`;
     const g = s => el.querySelector(s);
     Object.assign(it, { el, inTitulo: g(".lt-titulo"), inData: g(".lt-data"), inVenc: g(".lt-venc"), selE: g(".lt-empresa"), selR: g(".lt-razao"), selB: g(".lt-banco"), selT: g(".lt-tipo") });
@@ -2818,6 +2902,7 @@ function abrirLote(arquivos, opts = {}) {
     it.inTitulo.value = limparTitulo(file.name || "");
     it.selT.value = tipoLote;
     it.selT.addEventListener("change", () => { it.tipoManual = true; atualizar(it); });
+    g(".lt-par-ok").addEventListener("change", e => { it.parOk = e.target.checked; atualizar(it); });
     preencherSelects(it);
     if (S.razoes.length === 1) { it.selR.value = S.razoes[0].id; it.selR.dataset.padrao = "1"; }
     it.inTitulo.addEventListener("input", () => { it.tituloAuto = false; atualizar(it); });
@@ -2852,9 +2937,9 @@ function abrirLote(arquivos, opts = {}) {
     it.prep = prep; it.url = URL.createObjectURL(prep.jpg);
     it.el.querySelector(".lt-thumb").innerHTML = `<img src="${esc(it.url)}" alt="">`;
     it.hash = await sha256(it.file);
+    // O mesmo arquivo já cadastrado também é lido: fica como Parecido, e você decide se salva.
     const d = acharDuplicado(it.hash);
-    if (d) { it.dup = d.tipo === "comp" ? `${d.item.codigo}, ${d.item.arquivo}` : "guardado em Arquivos sem vínculo"; atualizar(it); return; }
-    if (itens.some(x => x !== it && x.hash && x.hash === it.hash && !x.dup && itens.indexOf(x) < itens.indexOf(it))) { it.dup = "repetido nesta lista"; atualizar(it); return; }
+    if (d && d.tipo === "solto") it.soltoIgual = true;
     it.lendo = true; atualizar(it);
     filaLeitura.push(it); bombear();
   };
@@ -2948,8 +3033,6 @@ function abrirLote(arquivos, opts = {}) {
   const salvarItem = async it => {
     const ids = {};
     for (const [t, sel] of [["empresa", it.selE], ["razao", it.selR], ["banco", it.selB]]) ids[t] = sel.value === "__novo__" ? await criarPendente(t, it) : sel.value;
-    const d = acharDuplicado(it.hash);
-    if (d) { it.dup = d.tipo === "comp" ? `${d.item.codigo}, ${d.item.arquivo}` : "guardado em Arquivos sem vínculo"; return false; }
     let enviados = null;
     try {
       const env = await enviarArquivos(it.prep, it.hash);
@@ -2971,8 +3054,29 @@ function abrirLote(arquivos, opts = {}) {
       throw e;
     }
   };
+  // Pergunta antes de salvar os parecidos: podem ser pagamentos diferentes de mesmo valor.
+  let perguntando = false;
+  const perguntarParecidos = (n, pars) => new Promise(resolve => {
+    const body = `<p>${pars.length === 1 ? "1 comprovante parece igual a outro já cadastrado ou desta lista:" : `${num(pars.length)} comprovantes parecem iguais a outros já cadastrados ou desta lista:`}</p>
+      <ul class="par-lista">${pars.slice(0, 6).map(it => `<li><b>${esc(limparTitulo(it.inTitulo.value) || it.file.name || "Comprovante")}</b><br><span class="muted">${fmtBRL(it.valorCtl.get())} · igual a ${esc(juntarLista(it.par))}</span></li>`).join("")}${pars.length > 6 ? `<li class="muted">e mais ${num(pars.length - 6)}</li>` : ""}</ul>
+      <p class="muted" style="margin-top:10px">Se forem pagamentos diferentes, como boletos de mesmo valor, salve todos. Se forem repetidos, salve só os novos.</p>`;
+    const m2 = modal({ title: "Salvar os parecidos também?", size: "sm", body,
+      footer: `<button class="btn" type="button" data-close>Cancelar</button>${n ? `<button class="btn" type="button" data-r="novos">Só os novos (${num(n)})</button>` : ""}<button class="btn primary" type="button" data-r="todos">Salvar todos (${num(n + pars.length)})</button>` });
+    let r = null;
+    m2.el.querySelector(".m-foot").addEventListener("click", e => { const b = e.target.closest("[data-r]"); if (b) { r = b.dataset.r; m2.close(); } });
+    m2.onClose = () => resolve(r);
+  });
   q("#lt-salvar").addEventListener("click", async () => {
-    const prontos = itens.filter(it => estado(it) === "pronto");
+    if (salvandoTudo || perguntando) return;
+    const pars = itens.filter(it => estado(it) === "parecido" && !faltando(it).length);
+    let prontos = itens.filter(it => estado(it) === "pronto");
+    if (pars.length) {
+      perguntando = true;
+      const r = await perguntarParecidos(prontos.length, pars);
+      perguntando = false;
+      if (!r || fechado) return;
+      if (r === "todos") { pars.forEach(it => { it.parOk = true; pintar(it); }); prontos = itens.filter(it => estado(it) === "pronto"); }
+    }
     if (!prontos.length || salvandoTudo) return;
     salvandoTudo = true; resumo();
     let ok = 0, falhas = 0;
@@ -2996,7 +3100,7 @@ function abrirLote(arquivos, opts = {}) {
   // ----- fechar, adicionar mais, arrastar para a janela -----
   const fechar = async () => {
     if (salvandoTudo) { toast("Aguarde terminar de salvar."); return; }
-    const pend = itens.filter(it => !it.salvo && !it.dup && !it.erro && !mantido(it.file)).length;
+    const pend = itens.filter(it => !it.salvo && !it.erro && !mantido(it.file)).length;
     if (pend) {
       const r = await confirmar({ title: "Fechar sem salvar?", ok: "Fechar mesmo assim", danger: true,
         html: `<p>${pend === 1 ? "1 comprovante ainda não foi salvo e vai sair da lista." : `${num(pend)} comprovantes ainda não foram salvos e vão sair da lista.`}</p>` });
@@ -3015,7 +3119,7 @@ function abrirLote(arquivos, opts = {}) {
   m.el.addEventListener("drop", e => { const fs = Array.from((e.dataTransfer && e.dataTransfer.files) || []); if (fs.length) { e.preventDefault(); e.stopPropagation(); adicionar(fs); } });
   const hook = () => itens.forEach(it => { if (!it.salvo && !it.salvando) { preencherSelects(it); atualizar(it); } });
   S.hooks.add(hook);
-  m.onClose = () => { fechado = true; S.hooks.delete(hook); itens.forEach(it => { if (it.url) URL.revokeObjectURL(it.url); if (!it.salvo && (it.dup || it.erro)) avisar("aoDescartar", it.file); }); itens.length = 0; avisar("aoFechar"); };
+  m.onClose = () => { fechado = true; S.hooks.delete(hook); itens.forEach(it => { if (it.url) URL.revokeObjectURL(it.url); if (!it.salvo && it.erro) avisar("aoDescartar", it.file); }); itens.length = 0; avisar("aoFechar"); };
 
   adicionar(arquivos);
 }
@@ -3034,7 +3138,7 @@ function abrirSubstituir(comp) {
         <img id="sb-img" alt="Nova imagem" hidden><small id="sb-info"></small>
       </div>
     </div>
-    <div class="field" id="fw-img"><p class="ferr" id="fe-img"></p></div>
+    <div class="field" id="fw-img"><p class="ferr" id="fe-img"></p><p class="fhint" id="sb-par"></p></div>
     <label class="check"><input type="checkbox" id="sb-nome"><span><b>Usar o nome do novo arquivo</b><span>O comprovante passa a se chamar como o arquivo enviado. Sem marcar, o nome atual (${esc(comp.arquivo)}) é mantido.</span></span></label>
     <label class="check danger"><input type="checkbox" id="sb-apagar"><span><b>Apagar a imagem anterior definitivamente</b><span>Sem marcar, ela fica guardada em Arquivos sem vínculo e pode ser recuperada.</span></span></label>
     <p class="form-err" id="sb-err" role="alert"></p>`;
@@ -3044,7 +3148,7 @@ function abrirSubstituir(comp) {
   m.onClose = () => { if (st.url) URL.revokeObjectURL(st.url); };
   const input = q("#sb-file"), drop = q("#drop"), img = q("#sb-img"), info = q("#sb-info"), err = q("#fe-img"), btn = q("#sb-ok");
   const escolher = async file => {
-    err.textContent = ""; st.ok = false; btn.disabled = true; st.file = file; st.prep = null;
+    err.textContent = ""; q("#sb-par").textContent = ""; st.igual = null; st.ok = false; btn.disabled = true; st.file = file; st.prep = null;
     info.textContent = `${file.name} · ${/\.pdf$/i.test(file.name || "") ? "convertendo o PDF…" : "abrindo…"}`;
     const prep = await prepararArquivo(file);
     if (st.file !== file) return;
@@ -3055,9 +3159,11 @@ function abrirSubstituir(comp) {
     if (h && comp.imagem && h === comp.imagem.hash) { err.textContent = "É a mesma imagem que já está neste registro."; info.textContent = file.name; }
     else {
       const d = acharDuplicado(h, comp.id);
-      if (d && d.tipo === "comp") err.textContent = `Esta imagem já está cadastrada como ${d.item.codigo} (${d.item.arquivo}).`;
-      else if (d && d.tipo === "solto") err.textContent = "Esta imagem já está guardada em Arquivos sem vínculo.";
-      else { st.ok = true; btn.disabled = false; }
+      if (d) {
+        st.igual = d;
+        q("#sb-par").textContent = d.tipo === "comp" ? `Esta imagem também está em ${d.item.codigo} (${d.item.arquivo}). Você pode usar mesmo assim; vou confirmar antes.` : "Esta imagem também está guardada em Arquivos sem vínculo. Você pode usar mesmo assim; vou confirmar antes.";
+      }
+      st.ok = true; btn.disabled = false;
       info.innerHTML = `${esc(file.name)} · ${fmtBytes(file.size)} · <button type="button" class="link" id="sb-outra">trocar</button>`;
       q("#sb-outra").addEventListener("click", () => { input.value = ""; input.click(); });
     }
@@ -3069,7 +3175,14 @@ function abrirSubstituir(comp) {
   img.addEventListener("click", () => { input.value = ""; input.click(); });
 
   btn.addEventListener("click", async () => {
-    if (!st.ok) return;
+    if (!st.ok || st.perguntando) return;
+    if (st.igual) {
+      st.perguntando = true;
+      const r = await confirmar({ title: "Usar esta imagem mesmo assim?", ok: "Usar mesmo assim",
+        html: `<p>${st.igual.tipo === "comp" ? `Esta imagem já está no comprovante <b>${esc(st.igual.item.codigo)}</b> (${esc(st.igual.item.arquivo)}).` : "Esta imagem já está guardada em Arquivos sem vínculo."} Se for outro comprovante parecido, pode usar.</p>` });
+      st.perguntando = false;
+      if (!r) return;
+    }
     const apagar = q("#sb-apagar").checked, usarNome = q("#sb-nome").checked;
     const status = q("#sb-status"); q("#sb-err").textContent = "";
     m.busy(true);
